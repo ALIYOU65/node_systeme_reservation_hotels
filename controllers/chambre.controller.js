@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import Chambre from '../models/chambre.model.js';
 import Hotel from '../models/hotel.model.js'; 
-import ChambrePhoto from '../models/chambrephoto.model.js';
+import ChambrePhoto from '../models/chambrePhoto.model.js';
 import chambreValidation from '../validations/chambre.validation.js';
 import dotenv from 'dotenv';
 dotenv.config();
