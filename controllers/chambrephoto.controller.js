@@ -1,4 +1,4 @@
-import chambrephoto from '../models/chambrephoto.model.js';
+import chambrephoto from '../models/chambrePhoto.model.js';
 import fs from 'fs';
 import path from 'path';
 import dotenv from 'dotenv';
