@@ -9,12 +9,14 @@ const reservationSchema = new mongoose.Schema({
   
   personnel: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 
-  paiement: {
-    status: { type: String, enum: ['pending', 'succeeded', 'failed'], default: 'pending' },
-    paymentIntentId: { type: String, default: null },
-    amount: { type: Number, default: 0 },
-    invoiceUrl: { type: String, default: null },
-  },
+ paiement: {
+  status: { type: String, enum: ['pending', 'succeeded', 'failed'], default: 'pending' },
+  stripeSessionId: { type: String, default: null },
+  paymentIntentId: { type: String, default: null },
+  amount: { type: Number, default: 0 },
+  invoiceUrl: { type: String, default: null },
+  paidAt: { type: Date, default: null },
+},
 
 }, { timestamps: true });
 
