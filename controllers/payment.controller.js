@@ -260,23 +260,41 @@ export const getMesFactures = async (req, res) => {
   }
 };
 
-// Téléchargement sécurisé du PDF
-export const downloadFacture = async (req, res) => {
-  try {
+ // Téléchargement sécurisé du PDF (avec régénération à la volée si disque Render réinitialisé)
+    export const downloadFacture = async (req, res) => {
+     try {
     const { id } = req.params;
 
-    const reservation = await Reservation.findById(id);
+    const reservation = await Reservation.findById(id)
+      .populate('client')
+      .populate({
+        path: 'chambre',
+        populate: { path: 'hotel', select: 'nom adresse ville' },
+      });
 
-    if (!reservation || reservation.client.toString() !== req.user.id) {
+    if (!reservation || reservation.client._id.toString() !== req.user.id) {
       return res.status(403).json({ message: 'Accès interdit' });
     }
 
-    const pdfPath = path.join(FACTURES_DIR, `facture_${id}.pdf`);
-    await fs.access(pdfPath);
+    const estPayee =
+      reservation.statut === 'Payée' || reservation.paiement?.status === 'succeeded';
+
+    if (!estPayee) {
+      return res.status(400).json({ message: 'Cette réservation n’est pas encore payée' });
+    }
+
+    const nuits =
+      Math.ceil((new Date(reservation.date_fin) - new Date(reservation.date_debut)) / 86400000) ||
+      1;
+    const montantFinal =
+      reservation.paiement?.amount || (reservation.chambre?.prix_nuit || 0) * nuits;
+
+    const pdfPath = await genererFacturePdf(reservation, montantFinal, nuits);
 
     res.download(pdfPath, `facture_${id}.pdf`);
   } catch (err) {
-    res.status(404).json({ message: 'Facture non trouvée' });
+    console.error('❌ ERREUR downloadFacture:', err);
+    res.status(404).json({ message: 'Facture introuvable' });
   }
 };
 
