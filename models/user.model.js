@@ -36,6 +36,10 @@ const userSchema = new mongoose.Schema({
     enum: ["CLIENT", "MODERATEUR", "PERSONNEL"],
     default: "CLIENT",
   },
+  suspended: {
+    type: Boolean,
+    default: false,
+  },
   dateInscription: {
     type: Date,
     default: Date.now,

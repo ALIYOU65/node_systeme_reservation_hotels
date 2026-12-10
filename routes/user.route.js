@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { register, login, getAllUsers, getUserById, updateUser, deleteUser } from "../controllers/user.controller.js"
+import { register, login, getAllUsers, getUserById, updateUser, deleteUser, suspendUser } from "../controllers/user.controller.js"
 import authMiddleware from "../middlewares/authMiddleware.js";
 import { rolesMiddleware } from "../middlewares/rolesMiddleware.js"; 
 
@@ -11,6 +11,9 @@ router.post('/login', login);
 
 // Route pour lister tous les utilisateurs : auth + rôles admin/modérateur
 router.get('/all', authMiddleware, rolesMiddleware(['ADMIN', 'MODERATEUR']), getAllUsers);
+
+// Suspension / réactivation d'un utilisateur
+router.put('/:id/suspend', authMiddleware, rolesMiddleware(['ADMIN', 'MODERATEUR']), suspendUser);
 
 // Routes pour un utilisateur spécifique :
 // get/:id protégé par auth (profil personnel)
