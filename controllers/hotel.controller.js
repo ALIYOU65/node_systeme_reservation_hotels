@@ -238,6 +238,37 @@ const validateHotel = async (req, res) => {
   }
 };
 
+// Rejet d'un hôtel
+const rejectHotel = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const updated = await Hotel.findByIdAndUpdate(
+      id,
+      {
+        $set: {
+          validated: false,
+          validatedBy: req.user.id,
+          validatedAt: new Date(),
+        },
+      },
+      { new: true, runValidators: true }
+    )
+      .populate('validatedBy', 'nom prenom')
+      .populate({
+        path: 'photos',
+        populate: { path: 'images', select: 'url' },
+      });
+
+    if (!updated) return res.status(404).json({ message: 'Hôtel non trouvé après la mise à jour' });
+
+    res.status(200).json({ message: 'Hôtel rejeté avec succès', hotel: updated });
+  } catch (error) {
+    console.error('Erreur rejectHotel:', error);
+    res.status(500).json({ message: 'Erreur lors du rejet', error: error.message });
+  }
+};
+
 const addAvisToHotel = async (req, res) => {
   try {
     const { id: hotelId } = req.params;
@@ -410,6 +441,7 @@ export {
   deleteHotel,
   linkPhotoBlocksToHotel,
   validateHotel,
+  rejectHotel,
   addAvisToHotel,
   getAvisByHotelId,
   getMyHotels,

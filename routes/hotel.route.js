@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { createHotel, getAllHotels, getHotelById, updateHotel, deleteHotel, linkPhotoBlocksToHotel, validateHotel, addAvisToHotel, getAvisByHotelId, getMyHotels, approveAvis, rejectAvis, getPendingAvis } from '../controllers/hotel.controller.js';
+import { createHotel, getAllHotels, getHotelById, updateHotel, deleteHotel, linkPhotoBlocksToHotel, validateHotel, rejectHotel, addAvisToHotel, getAvisByHotelId, getMyHotels, approveAvis, rejectAvis, getPendingAvis } from '../controllers/hotel.controller.js';
 import hotelValidation from '../validations/hotel.validation.js';
 import authMiddleware from '../middlewares/authMiddleware.js';
 import { rolesMiddleware } from '../middlewares/rolesMiddleware.js';
@@ -48,8 +48,9 @@ router.delete('/:hotelId', authMiddleware, rolesMiddleware(['PERSONNEL']), delet
 // Lien blocs Photo à hôtel (PUT /hotels/:hotelId/link-blocks)
 router.post('/:hotelId/link-blocks', authMiddleware, rolesMiddleware(['PERSONNEL']), linkPhotoBlocksToHotel);
 
-// Valider un hôtel (PUT /hotels/:id/validate – Seulement pour modérateur)
+// Valider / Rejeter un hôtel (PUT /hotels/:id/validate et /reject) Seulement pour modérateur
 router.put('/:id/validate', authMiddleware, rolesMiddleware(['MODERATEUR']), validateHotel);
+router.put('/:id/reject', authMiddleware, rolesMiddleware(['MODERATEUR']), rejectHotel);
 
 router.post('/:id/avis', authMiddleware, rolesMiddleware(['CLIENT']), addAvisToHotel );
 
