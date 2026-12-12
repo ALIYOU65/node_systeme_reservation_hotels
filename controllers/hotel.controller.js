@@ -217,6 +217,8 @@ const validateHotel = async (req, res) => {
       {
         $set: {
           validated: true,
+          status: 'validated',
+          rejectedAt: null,
           validatedBy: req.user.id,
           validatedAt: new Date(),
         },
@@ -248,6 +250,8 @@ const rejectHotel = async (req, res) => {
       {
         $set: {
           validated: false,
+          status: 'rejected',
+          rejectedAt: new Date(),
           validatedBy: req.user.id,
           validatedAt: new Date(),
         },
