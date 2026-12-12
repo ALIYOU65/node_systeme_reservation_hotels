@@ -57,9 +57,9 @@ const updatePhotoBlock = async (req, res) => {
     }
 
     // Si de NOUVEAUX fichiers sont envoyés, les AJOUTER au tableau images existant
-    if (req.files && req.files.length > 0) {
-      const newImages = req.files.map(file => ({
-        url: `${req.protocol}://${req.get('host')}/uploads/chambres/${encodeURIComponent(file.filename)}`,
+   if (req.files && req.files.length > 0) {
+      const newImages = req.files.map((file) => ({
+        url: `${req.protocol}://${req.get('host')}/uploads/hotels/${encodeURIComponent(file.filename)}`,
       }));
 
       photo.images = photo.images.concat(newImages);
