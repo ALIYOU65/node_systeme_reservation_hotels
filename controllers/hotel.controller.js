@@ -217,8 +217,6 @@ const validateHotel = async (req, res) => {
       {
         $set: {
           validated: true,
-          status: 'validated',
-          rejectedAt: null,
           validatedBy: req.user.id,
           validatedAt: new Date(),
         },
@@ -237,39 +235,6 @@ const validateHotel = async (req, res) => {
   } catch (error) {
     console.error('Erreur validateHotel:', error);
     res.status(500).json({ message: 'Erreur lors de la validation', error: error.message });
-  }
-};
-
-// Rejet d'un hôtel
-const rejectHotel = async (req, res) => {
-  try {
-    const { id } = req.params;
-
-    const updated = await Hotel.findByIdAndUpdate(
-      id,
-      {
-        $set: {
-          validated: false,
-          status: 'rejected',
-          rejectedAt: new Date(),
-          validatedBy: req.user.id,
-          validatedAt: new Date(),
-        },
-      },
-      { new: true, runValidators: true }
-    )
-      .populate('validatedBy', 'nom prenom')
-      .populate({
-        path: 'photos',
-        populate: { path: 'images', select: 'url' },
-      });
-
-    if (!updated) return res.status(404).json({ message: 'Hôtel non trouvé après la mise à jour' });
-
-    res.status(200).json({ message: 'Hôtel rejeté avec succès', hotel: updated });
-  } catch (error) {
-    console.error('Erreur rejectHotel:', error);
-    res.status(500).json({ message: 'Erreur lors du rejet', error: error.message });
   }
 };
 
@@ -445,7 +410,6 @@ export {
   deleteHotel,
   linkPhotoBlocksToHotel,
   validateHotel,
-  rejectHotel,
   addAvisToHotel,
   getAvisByHotelId,
   getMyHotels,

@@ -45,15 +45,6 @@ const hotelSchema = new mongoose.Schema({
     type: Boolean,
     default: false  
   },
-  status: {
-    type: String,
-    enum: ['pending', 'validated', 'rejected'],
-    default: 'pending'
-  },
-  rejectedAt: {
-    type: Date,
-    default: null
-  },
   // Qui a validé (ref vers User rôle MODERATEUR), et quand
   validatedBy: {
     type: mongoose.Schema.Types.ObjectId,
