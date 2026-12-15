@@ -13,7 +13,7 @@ const createPhotoBlock = async (req, res) => {
     }
 
     const images = req.files.map((file) => ({
-      url: `${req.protocol}://${req.get('host')}/uploads/hotels/${encodeURIComponent(file.filename)}`,
+      url: `${req.protocol}://${req.get('host')}/uploads/chambres/${encodeURIComponent(file.filename)}`,
     }));
 
     req.body.images = images;
