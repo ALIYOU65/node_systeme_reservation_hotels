@@ -10,16 +10,12 @@ dotenv.config();
 // Créer un hôtel (avec validation + photos + personnel)
 const createHotel = async (req, res) => {
   try {
-    console.log('Debug createHotel - Body:', req.body);
-    console.log('Debug createHotel - Files:', req.files ? req.files.length : 0);
-
     const { error } = hotelValidation(req.body, false).hotelCreate;
     if (error) {
-      console.error('Validation error:', error.details[0].message);
       return res.status(400).json({ message: error.details[0].message });
     }
 
-    const { nom, adresse, description, etoiles, prix } = req.body;
+    const { nom, adresse, description, etoiles, prix, photos, chambres } = req.body;
 
     const hotelDoc = new Hotel({
       nom,
@@ -28,19 +24,12 @@ const createHotel = async (req, res) => {
       etoiles: Number(etoiles),
       prix: Number(prix),
       personnel: req.user.id,
-      photos: [
-        ...(req.body.photos || []),
-        ...(req.files
-          ? req.files.map((f) => ({
-              url: `/uploads/hotels/${f.filename}`,
-            }))
-          : []),
-      ],
-      chambres: req.body.chambres || [],
+      photos: Array.isArray(photos) ? photos : [],
+      chambres: Array.isArray(chambres) ? chambres : [],
       validated: false,
+      rejected: false,
     });
 
-    console.log('Hôtel avant save:', hotelDoc);
     const saved = await hotelDoc.save();
 
     const savedWithPhotos = await Hotel.findById(saved._id)
@@ -56,7 +45,6 @@ const createHotel = async (req, res) => {
         },
       });
 
-    console.log('Hôtel créé:', savedWithPhotos);
     return res.status(201).json(savedWithPhotos);
   } catch (error) {
     console.error('Erreur createHotel:', error);
@@ -144,17 +132,46 @@ const updateHotel = async (req, res) => {
       return res.status(400).json({ message: error.details[0].message });
     }
 
-    const hotelId = req.params.hotelId;
-    const updateData = { ...req.body };
-    const updated = await Hotel.findByIdAndUpdate(hotelId, updateData, { new: true }).populate({
-      path: 'photos',
-      populate: { path: 'images', select: 'url' },
-    });
+    const { hotelId } = req.params;
+    const allowedFields = ['nom', 'adresse', 'description', 'etoiles', 'prix', 'photos', 'chambres'];
+    const updateData = {};
+
+    for (const key of allowedFields) {
+      if (req.body[key] !== undefined) {
+        if (key === 'etoiles') {
+          updateData[key] = Number(req.body[key]);
+        } else if (key === 'prix') {
+          updateData[key] = Number(req.body[key]);
+        } else {
+          updateData[key] = req.body[key];
+        }
+      }
+    }
+
+    // Repasser en attente de re-validation si un personnel modifie l'hôtel
+    updateData.validated = false;
+    updateData.rejected = false;
+
+    const updated = await Hotel.findByIdAndUpdate(hotelId, updateData, {
+      new: true,
+      runValidators: true,
+    })
+      .populate({
+        path: 'photos',
+        populate: { path: 'images', select: 'url' },
+      })
+      .populate({
+        path: 'chambres',
+        populate: {
+          path: 'photos',
+          populate: { path: 'images', select: 'url' },
+        },
+      });
 
     if (!updated) return res.status(404).json({ message: 'Hôtel non trouvé' });
     return res.status(200).json(updated);
   } catch (error) {
-    console.error(error);
+    console.error('Erreur updateHotel:', error);
     return res.status(500).json({ message: 'Erreur serveur', error: error.message });
   }
 };
@@ -235,6 +252,40 @@ const validateHotel = async (req, res) => {
   } catch (error) {
     console.error('Erreur validateHotel:', error);
     res.status(500).json({ message: 'Erreur lors de la validation', error: error.message });
+  }
+};
+
+// Rejeter un hôtel par un modérateur 
+const rejectHotel = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const updated = await Hotel.findByIdAndUpdate(
+      id,
+      {
+        $set: {
+          validated: false,
+          rejected: true,
+          validatedBy: req.user.id,
+          validatedAt: new Date(),
+        },
+      },
+      { new: true, runValidators: true }
+    )
+      .populate('validatedBy', 'nom prenom')
+      .populate({
+        path: 'photos',
+        populate: { path: 'images', select: 'url' },
+      });
+
+    if (!updated) {
+      return res.status(404).json({ message: 'Hôtel non trouvé après la mise à jour' });
+    }
+
+    return res.status(200).json({ message: 'Hôtel refusé avec succès', hotel: updated });
+  } catch (error) {
+    console.error('Erreur rejectHotel:', error);
+    return res.status(500).json({ message: 'Erreur lors du refus', error: error.message });
   }
 };
 
@@ -410,6 +461,7 @@ export {
   deleteHotel,
   linkPhotoBlocksToHotel,
   validateHotel,
+  rejectHotel,
   addAvisToHotel,
   getAvisByHotelId,
   getMyHotels,
