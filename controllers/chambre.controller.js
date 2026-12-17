@@ -22,12 +22,12 @@ const createChambre = async (req, res) => {
 
     const chambreDoc = new Chambre({
       type_chambre: req.body.type_chambre,
-      capacite: req.body.capacite,
-      prix_nuit: req.body.prix_nuit,
+      capacite: Number(req.body.capacite),
+      prix_nuit: Number(req.body.prix_nuit),
       etat: req.body.etat || 'Libre',
       description: req.body.description,
       hotel: req.body.hotel,
-      photos: req.body.photos || [],
+      photos: Array.isArray(req.body.photos) ? req.body.photos : [],
       reservations: req.body.reservations || [],
     });
 
@@ -37,7 +37,7 @@ const createChambre = async (req, res) => {
       .populate('hotel', 'nom adresse')
       .populate({
         path: 'photos',
-        model: 'ChambrePhoto',
+        populate: { path: 'images', select: 'url' },
       })
       .populate({
         path: 'reservations',
@@ -139,12 +139,44 @@ const updateChambre = async (req, res) => {
       return res.status(400).json({ message: error.details[0].message });
     }
 
-    const chambreId = req.params.chambreId;
-    const updateData = { ...req.body };
-    const updated = await Chambre.findByIdAndUpdate(chambreId, updateData, { new: true }).populate(
+    const { chambreId } = req.params;
+    const allowedFields = [
+      'type_chambre',
+      'capacite',
+      'prix_nuit',
+      'etat',
+      'description',
       'hotel',
-      'nom adresse'
-    );
+      'photos',
+    ];
+    const updateData = {};
+
+    for (const key of allowedFields) {
+      if (req.body[key] !== undefined) {
+        if (key === 'capacite' || key === 'prix_nuit') {
+          updateData[key] = Number(req.body[key]);
+        } else {
+          updateData[key] = req.body[key];
+        }
+      }
+    }
+
+    if (updateData.hotel) {
+      const hotel = await Hotel.findById(updateData.hotel);
+      if (!hotel) {
+        return res.status(404).json({ message: 'Hôtel non trouvé' });
+      }
+    }
+
+    const updated = await Chambre.findByIdAndUpdate(chambreId, updateData, {
+      new: true,
+      runValidators: true,
+    })
+      .populate('hotel', 'nom adresse')
+      .populate({
+        path: 'photos',
+        populate: { path: 'images', select: 'url' },
+      });
 
     if (!updated) return res.status(404).json({ message: 'Chambre non trouvée' });
     return res.status(200).json(updated);
